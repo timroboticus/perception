@@ -22,11 +22,13 @@ Everything other modules and users may rely on. If it's not listed here, it's in
   `panels()` show what the model sees in the viewer.
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
 - `examples/room.py`: drive through furnished rooms yourself, or watch `FindObject`.
+- `examples/evaluate.py`: how often `FindObject` reaches its object in rooms it has never seen.
+  `--rooms 30 --time-limit 45` gives a first impression in about three minutes.
 
 ## Usage
 
 ```sh
-uv add "perception @ git+<repo url>@v0.1.0"
+uv add "perception @ git+https://github.com/timroboticus/perception@v0.1.0"
 ```
 
 ## Development
