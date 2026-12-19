@@ -31,8 +31,14 @@ Everything other modules and users may rely on. If it's not listed here, it's in
 ## Usage
 
 ```sh
+uv init --python 3.12 my-project && cd my-project
 uv add "perception @ git+https://github.com/timroboticus/perception@v0.1.0"
 ```
+
+Name Python 3.12 as above: onnxruntime has no build for the newest Python (3.15). The examples also need
+robots-gym: add its wheel (see its README), or instead
+[training](https://github.com/timroboticus/training), which brings robots-gym along. Adding both the wheel
+and training is a conflict.
 
 ## Development
 
