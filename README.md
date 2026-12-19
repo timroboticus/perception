@@ -23,7 +23,10 @@ Everything other modules and users may rely on. If it's not listed here, it's in
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
 - `examples/room.py`: drive through furnished rooms yourself, or watch `FindObject`.
 - `examples/evaluate.py`: how often `FindObject` reaches its object in rooms it has never seen.
-  `--rooms 30 --time-limit 45` gives a first impression in about three minutes.
+  By default it visits 10 rooms in about a minute, which only gives the share of all rooms within about
+  25 percentage points; `--rooms 200 --time-limit 90` gives a number to quote. Rooms go the same way
+  every time, so `--out before.json` and later `--compare before.json` show which ones a change won or
+  lost.
 
 ## Usage
 
