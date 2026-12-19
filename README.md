@@ -24,7 +24,7 @@ Everything other modules and users may rely on. If it's not listed here, it's in
   around, drives to what the detector calls `name`, and avoids what the distance sensors see. Its
   `panels()` show what the model sees in the viewer.
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
-- `examples/room.py`: drive through furnished rooms yourself, or watch `FindObject`.
+- `examples/room.py`: drive through furnished rooms yourself, with or without a goal, or watch `FindObject`.
 - `examples/evaluate.py`: how often `FindObject` reaches its object in rooms it has never seen.
   By default it visits 10 rooms in about a minute, which only gives the share of all rooms within about
   25 percentage points; `--rooms 200 --time-limit 90` gives a number to quote. Rooms go the same way
