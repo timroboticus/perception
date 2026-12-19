@@ -26,13 +26,22 @@ Everything other modules and users may rely on. If it's not listed here, it's in
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
 - `examples/room.py`: drive through furnished rooms yourself, or watch `FindObject`.
 - `examples/evaluate.py`: how often `FindObject` reaches its object in rooms it has never seen.
-  `--rooms 30 --time-limit 45` gives a first impression in about three minutes.
+  By default it visits 10 rooms in about a minute, which only gives the share of all rooms within about
+  25 percentage points; `--rooms 200 --time-limit 90` gives a number to quote. Rooms go the same way
+  every time, so `--out before.json` and later `--compare before.json` show which ones a change won or
+  lost.
 
 ## Usage
 
 ```sh
+uv init --python 3.12 my-project && cd my-project
 uv add "perception @ git+https://github.com/timroboticus/perception@v0.1.0"
 ```
+
+Name Python 3.12 as above: onnxruntime has no build for the newest Python (3.15). The examples also need
+robots-gym: add its wheel (see its README), or instead
+[training](https://github.com/timroboticus/training), which brings robots-gym along. Adding both the wheel
+and training is a conflict.
 
 ## Development
 
