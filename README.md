@@ -16,8 +16,11 @@ Everything other modules and users may rely on. If it's not listed here, it's in
   shares of the picture) and `model_input`, exactly what the model was given. Input size and names come
   from the file. A model with another output than YOLO's needs its own `decode` function.
 - `Eyes(detector)`: runs it in the background, and hands over a result only once the simulated onboard
-  computer would have finished it.
-- `FindObject(detector, name)`: a policy for `robots_gym.ObjectTask`. Hand-written, not trained. It looks
+  computer would have finished it. Call `look(observation)` after every step with the observation of
+  `robots_gym.ObjectTask`. It returns `None`, or a new `Seen` and the time its picture was taken. One
+  `Eyes` serves one robot: for a batch, make one for each and give it rows `i : i + 1` of every array.
+  Anything else raises `ValueError`. `reset()` it when an episode starts.
+- `FindObject(detector, name)`: a policy for `robots_gym.ObjectTask` that drives one robot. Hand-written, not trained. It looks
   around, drives to what the detector calls `name`, and avoids what the distance sensors see. Its
   `panels()` show what the model sees in the viewer.
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.

@@ -47,7 +47,15 @@ class Eyes:
             self._running[number] = self._thread.submit(self.detector.detect, picture)
 
     def look(self, observation: Mapping[str, Array]) -> tuple[Seen, float] | None:
-        """A new result and the time its picture was taken, if there is one."""
+        """A new result and the time its picture was taken, if there is one.
+
+        `observation` is that of `robots_gym.ObjectTask` for one robot. Call it after every step:
+        it needs `image`, `picture`, `picture_s`, `looking_at` and `seen`."""
+        if len(observation["seen"]) != 1:
+            raise ValueError(
+                f"this serves one robot, but got observations of {len(observation['seen'])}: "
+                "make one for each, and give it only that robot's rows, as in rows[i : i + 1]"
+            )
         newest, busy, seen = (
             int(observation[name][0, 0]) for name in ("picture", "looking_at", "seen")
         )

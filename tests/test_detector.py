@@ -5,7 +5,7 @@ import onnx
 import pytest
 from onnx import TensorProto, helper, numpy_helper
 
-from perception import Detector
+from perception import Detector, FindObject
 
 # Two candidates on one ball, one on a cat and one too faint. Centre and size in pixels, then
 # a score per class.
@@ -46,3 +46,10 @@ def test_boxes_are_shares_of_the_picture(tmp_path: Path, answer: np.ndarray) -> 
     assert ball is not None and seen.best("dog") is None
     assert ball.score == pytest.approx(0.9)
     assert ball.box == pytest.approx((0.375, 0.0, 0.625, 1.0))
+
+
+def test_a_batch_of_robots_is_refused(tmp_path: Path) -> None:
+    driver = FindObject(Detector(model(tmp_path / "tiny.onnx", np.array(CLEAN))), "ball")
+    widths = {"time_s": 1, "odometry": 3, "seen": 1, "ranges_m": 3}
+    with pytest.raises(ValueError, match="one robot"):
+        driver({name: np.zeros((2, width)) for name, width in widths.items()}, True)
