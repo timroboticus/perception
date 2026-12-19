@@ -1,0 +1,32 @@
+[project]
+name = "perception"
+version = "0.1.0"
+description = "Runs other people's vision models on what a robot sees"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-*"]
+dependencies = ["numpy>=2", "onnxruntime>=1.22", "pillow>=11"]
+
+[project.optional-dependencies]
+cuda = ["onnxruntime-gpu>=1.22"]
+
+[dependency-groups]
+dev = ["onnx>=1.19", "pytest>=8", "pyright>=1.1.400", "ruff>=0.14"]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "standard"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

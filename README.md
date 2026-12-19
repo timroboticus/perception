@@ -1,0 +1,42 @@
+# perception
+
+Runs vision models that other people made on what a simulated robot sees, and has a program that drives
+to an object by name.
+
+Models are read as ONNX files with ONNX Runtime. `python -m perception.get yolo26n` makes one with
+Ultralytics' own tool, in a separate environment. Their code and models are AGPL-3.0 (or a paid
+licence), so this package neither contains nor imports them; their terms apply if you pass a model on.
+
+## Public API
+
+Everything other modules and users may rely on. If it's not listed here, it's internal.
+
+- `Detector(path, min_score=0.25, threads=0, decode=decode_yolo)`: `detect(picture)` takes height × width × 3
+  bytes and gives a `Seen` with `detections` (`name`, `score`, `box` as left, top, right, bottom in
+  shares of the picture) and `model_input`, exactly what the model was given. Input size and names come
+  from the file. A model with another output than YOLO's needs its own `decode` function.
+- `Eyes(detector)`: runs it in the background, and hands over a result only once the simulated onboard
+  computer would have finished it.
+- `FindObject(detector, name)`: a policy for `robots_gym.ObjectTask`. Hand-written, not trained. It looks
+  around, drives to what the detector calls `name`, and avoids what the distance sensors see. Its
+  `panels()` show what the model sees in the viewer.
+- `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
+- `examples/room.py`: drive through furnished rooms yourself, or watch `FindObject`.
+
+## Usage
+
+```sh
+uv add "perception @ git+<repo url>@v0.1.0"
+```
+
+## Development
+
+```sh
+go-task sync                       # install dependencies
+go-task sync EXTRA=cuda            # run models on an NVIDIA card
+go-task check                      # ruff, pyright, pytest
+```
+
+## License
+
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

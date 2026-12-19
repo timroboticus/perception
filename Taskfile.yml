@@ -1,0 +1,26 @@
+version: "3"
+
+tasks:
+  setup:
+    desc: Install dependencies
+    cmds:
+      - task: sync
+
+  sync:
+    desc: Install dependencies (EXTRA=cuda for GPU torch)
+    cmds:
+      - uv sync {{if .EXTRA}}--extra {{.EXTRA}}{{end}}
+
+  check:
+    desc: Lint, format check, type check, test
+    cmds:
+      - uv run ruff check .
+      - uv run ruff format --check .
+      - uv run pyright
+      - uv run pytest -q
+
+  fmt:
+    desc: Format and autofix
+    cmds:
+      - uv run ruff format .
+      - uv run ruff check --fix .
