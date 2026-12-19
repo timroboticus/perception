@@ -5,6 +5,7 @@ python examples/room.py MODEL.onnx watch chair 5    # the rover drives itself
 python examples/room.py MODEL.onnx sandbox rover 5     # you drive, and nothing ends the room
 python examples/room.py MODEL.onnx sandbox humanoid 5  # you walk
 python examples/room.py MODEL.onnx roam 5              # the humanoid walks by itself
+python examples/room.py MODEL.onnx sandbox humanoid 5 --stairs 10  # with steps of 10 cm
 """
 
 import argparse
@@ -67,7 +68,7 @@ class Walk(gym.Task):
     """A humanoid in a room that nothing ends. `panels` shows its depth camera."""
 
     observation_size = 1
-    DOING = ("walking", "fallen", "getting up")
+    DOING = ("walking", "fallen", "getting up", "climbing")
 
     def __init__(self, *, by_itself: bool) -> None:
         self.by_itself = by_itself
@@ -81,7 +82,7 @@ class Walk(gym.Task):
         if self.by_itself:
             print("It finds its own way. Hold W/A/S/D to steer it yourself.", flush=True)
         else:
-            print("W/S walk, A/D turn, Q/E step sideways.", flush=True)
+            print("W/S walk, A/D turn, Q/E step sideways, I/J/K/L move the head.", flush=True)
         print("P shoves it, R restarts this room, N goes to another one.", flush=True)
 
     def observe(self, signals):
@@ -97,13 +98,13 @@ class Walk(gym.Task):
 
     def panels(self):
         doing = self.DOING[int(self.signals["mode"][0, 0])]
-        near = 1 - np.nan_to_num(self.signals["depth_m"][0], nan=3.0).reshape(9, 16) / 3
+        near = 1 - np.nan_to_num(self.signals["depth_m"][0], nan=3.0).reshape(18, 32) / 3
         blue = np.stack([60 + 160 * near, 40 + 190 * near, 90 + 110 * near], -1).astype(np.uint8)
-        blue = blue.repeat(20, 0).repeat(20, 1)
+        blue = blue.repeat(10, 0).repeat(10, 1)
         return [(f"Depth, brighter is nearer ({doing})", blue, [])]
 
 
-def walk(seeds: range, *, by_itself: bool) -> None:
+def walk(seeds: range, *, by_itself: bool, stairs_cm: float | None) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
         furnished=True,
@@ -111,6 +112,7 @@ def walk(seeds: range, *, by_itself: bool) -> None:
         robot_radius_m=0.3,
         battery_soc=(1.0, 1.0),
         picture_px=(320, 180),
+        stairs_m=None if stairs_cm is None else (stairs_cm / 100, stairs_cm / 100),
     )
     task = Walk(by_itself=by_itself)
     gym.view(task, world, task, seeds)
@@ -122,6 +124,7 @@ def main() -> None:
     parser.add_argument("mode", choices=["drive", "watch", "sandbox", "roam"])
     parser.add_argument("target", nargs="?", help="an object, or in the sandbox a robot")
     parser.add_argument("room", nargs="?", type=int, default=1)
+    parser.add_argument("--stairs", type=float, metavar="CM", help="steps this high (humanoid)")
     args = parser.parse_args()
     # The rover's motors are rated for less than a full battery gives, which is known.
     warnings.filterwarnings("ignore", module="robots_gym")
@@ -132,7 +135,9 @@ def main() -> None:
         args.room = int(args.target)
     seeds = range(args.room, args.room + 100)
     if args.mode == "roam" or (sandbox and args.target == "humanoid"):
-        return walk(seeds, by_itself=not sandbox)
+        return walk(seeds, by_itself=not sandbox, stairs_cm=args.stairs)
+    if args.stairs is not None:
+        parser.error("only the humanoid can have stairs")
     if sandbox and args.target not in (None, "rover"):
         parser.error(f"the sandbox has no robot `{args.target}`, only: rover, humanoid")
     target = None if sandbox else args.target or "chair"
