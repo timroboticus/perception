@@ -19,7 +19,7 @@ from perception import Detector, FloorWatcher, Lens
 THINGS = {"sports ball": "baseball", "apple": "apple", "cup": "mug_ace"}
 """What fits its hand, as the detector and as the simulator call it."""
 EXAM_ROOMS = range(40_000, 40_030)
-TIME_LIMIT_S = 240.0
+TIME_LIMIT_S = 180.0
 MODEL_S = 0.067  # YOLO26n on its Raspberry Pi 5, measured by Ultralytics
 
 
