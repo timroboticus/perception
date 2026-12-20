@@ -7,6 +7,7 @@ python examples/room.py MODEL.onnx sandbox humanoid 5  # you walk
 python examples/room.py MODEL.onnx roam 5              # the humanoid walks by itself
 python examples/room.py MODEL.onnx sandbox humanoid 5 --stairs 10  # with steps of 10 cm
 python examples/room.py MODEL.onnx course 5            # the humanoid runs an agility course
+python examples/room.py MODEL.onnx goto chair 5        # the humanoid walks to the chair
 """
 
 import argparse
@@ -15,7 +16,7 @@ import warnings
 import numpy as np
 import robots_gym as gym
 
-from perception import Detector, FindObject
+from perception import Detector, FindObject, GoTo
 
 
 class You(FindObject):
@@ -148,6 +149,55 @@ class Course(Walk):
         return [(f"{state}\n{title}", picture, marks)]
 
 
+class Errand(Walk):
+    """Walks to an object that the detector finds in what its camera sees."""
+
+    THERE_M = 0.7
+
+    def __init__(self, detector: Detector, name: str) -> None:
+        super().__init__(by_itself=True)
+        self.go_to = GoTo(detector, name)
+
+    def reset(self, signals, mask):
+        self.signals, self.there = signals, False
+        self.go_to.reset()
+        print(f"It looks for the {self.go_to.name}. Hold W/A/S/D to steer it yourself.", flush=True)
+
+    def observe(self, signals):
+        if not self.there and signals["true_distance_m"][0, 0] < self.THERE_M:
+            self.there = True
+            print(f"There after {signals['time_s'][0, 0]:.0f} s.", flush=True)
+        return super().observe(signals)
+
+    def __call__(self, observation, first):
+        return self.go_to(self.signals)
+
+    def panels(self):
+        eyes, name = self.go_to.eyes, self.go_to.name
+        if eyes.last is None or eyes.last_picture is None:
+            return super().panels()
+        marks = [(*d.box, f"{d.name} {d.score:.0%}", d.name == name) for d in eyes.last.detections]
+        state = "looking" if self.go_to.place is None else f"{self.go_to.place[1]:.1f} m when seen"
+        return [(f"To the {name}: {state}", eyes.last_picture, marks), *super().panels()]
+
+
+def errand(seeds: range, detector: Detector, name: str) -> None:
+    world = gym.WorldConfig(
+        robot=gym.HUMANOID,
+        furnished=True,
+        target=name,
+        fine_depth=True,
+        room_size_m=(5.0, 7.0),
+        robot_radius_m=0.3,
+        battery_soc=(1.0, 1.0),
+        lighting=("office", "home"),
+        picture_px=(640, 360),
+        vision_s=0.1,  # YOLO26n on its mini PC, an estimate
+    )
+    task = Errand(detector, name)
+    gym.view(task, world, task, seeds)
+
+
 def course(seeds: range, *, furnished: bool) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
@@ -181,7 +231,7 @@ def walk(seeds: range, *, by_itself: bool, stairs_cm: float | None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
-    parser.add_argument("mode", choices=["drive", "watch", "sandbox", "roam", "course"])
+    parser.add_argument("mode", choices=["drive", "watch", "sandbox", "roam", "course", "goto"])
     parser.add_argument("target", nargs="?", help="an object, or in the sandbox a robot")
     parser.add_argument("room", nargs="?", type=int, default=1)
     parser.add_argument("--stairs", type=float, metavar="CM", help="steps this high (humanoid)")
@@ -197,6 +247,8 @@ def main() -> None:
     seeds = range(args.room, args.room + 100)
     if args.mode == "course":
         return course(seeds, furnished=args.furnished)
+    if args.mode == "goto":
+        return errand(seeds, Detector(args.model, threads=4), args.target or "chair")
     if args.mode == "roam" or (sandbox and args.target == "humanoid"):
         return walk(seeds, by_itself=not sandbox, stairs_cm=args.stairs)
     if args.stairs is not None:
