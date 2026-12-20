@@ -27,8 +27,17 @@ Everything other modules and users may rely on. If it's not listed here, it's in
   away it is with the depth camera, and tells the robot, which walks there by itself. Call it with the signals of one
   robot after every step, and it returns the action; `reset()` it when an episode starts. The world needs `picture_px` and
   `vision_s`, and should have `fine_depth=True`.
+- `FloorWatcher(detector, lens)`: what lies on the floor and where, for a robot with one camera near the floor and one on its arm, such as
+  `robots_gym.LEKIWI`. `look(signals, cameras, raised)` after every step returns `None` or a `Glance`: `things` (`OnFloor`: `name`, `score`, `at` as x and z in the frame of the
+  robot, `wide_m`, `high_m`, `error_m`), and for 32 directions how far the floor is free (`floor_m`) and whether something is there
+  (`blocked`). `cameras(time_s)` has to say where the cameras were, and `raised` whether the one on the arm looks ahead. It looks at three
+  enlarged parts of the front picture and at the other picture, so the world's `vision_s` should be that of four pictures.
+- Its parts: `Lens(focal_mm, sensor_mm, view_deg)` turns places in a picture into directions, `on_floor(lens, detection, camera_m,
+  camera_turn)` finds a thing on the floor, `look_closer(detector, picture, parts)` sees smaller things, and `FreeFloor(lens)` follows the
+  floor by its colour.
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
 - `examples/room.py`: drive through furnished rooms yourself, with or without a goal, or watch `FindObject`.
+- `examples/fetch.py`: LeKiwi finds a thing that you name with its own cameras, and brings it back to where it started. See below.
 - `examples/evaluate.py`: how often `FindObject` reaches its object in rooms it has never seen.
   By default it visits 10 rooms in about a minute, which only gives the share of all rooms within about
   25 percentage points; `--rooms 200 --time-limit 90` gives a number to quote. Rooms go the same way
