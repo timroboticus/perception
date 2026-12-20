@@ -1,6 +1,7 @@
 import numpy as np
 
 from perception import Detection, FreeFloor, Lens, on_floor
+from perception.floor import SHADOW
 
 LENS = Lens(2.1, (3.6288, 2.7216), (95.0, 76.0, 110.0))
 HIGH_M = 0.3
@@ -25,6 +26,7 @@ def test_a_ball_is_where_it_lies() -> None:
     shares = np.linspace(0, 1, 20_001)
     down = -np.arctan2(*LENS.rays(np.full_like(shares, 0.5), shares)[:, [1, 2]].T * [[1], [-1]])
     top, bottom = np.interp([middle - half, middle + half], down, shares)
+    bottom = top + (bottom - top) / (1 - SHADOW)
     across = np.arctan2(*LENS.rays(shares, np.full_like(shares, 0.5))[:, [0, 2]].T * [[1], [-1]])
     left, right = np.interp([-half, half], across, shares)
 

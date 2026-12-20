@@ -11,6 +11,9 @@ from perception.find import Eyes
 EDGE = 0.005
 """Share of a picture: a box this close to its edge may only have a part of the thing."""
 
+SHADOW = 0.06
+"""Share of a box's height, as measured with YOLO26n for a ball, an apple and cups."""
+
 
 class Lens:
     """Which way a point of the picture looks: forward is -z, x to the right and y up.
@@ -66,7 +69,9 @@ def on_floor(lens: Lens, found: Detection, camera_m: Array, camera_turn: Array) 
     x, y = found.center
     sides = [lens.ray(*p) for p in ((left, y), (right, y), (x, top), (x, bottom))]
     across, along = (np.arccos(np.clip(a @ b, -1, 1)) / 2 for a, b in (sides[:2], sides[2:]))
-    middle = sides[2] + sides[3]
+    # Detectors take the shadow right under a thing for a part of it.
+    along *= 1 - SHADOW
+    middle = sides[2] + (sides[3] - sides[2]) * (1 - SHADOW) / 2
     middle = camera_turn @ (middle / np.linalg.norm(middle))
     # Its middle is as high as its radius, and the lowest ray touches it.
     steep = -middle[1] + np.sin(along)
