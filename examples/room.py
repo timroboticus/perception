@@ -6,6 +6,7 @@ python examples/room.py MODEL.onnx sandbox rover 5     # you drive, and nothing 
 python examples/room.py MODEL.onnx sandbox humanoid 5  # you walk
 python examples/room.py MODEL.onnx roam 5              # the humanoid walks by itself
 python examples/room.py MODEL.onnx sandbox humanoid 5 --stairs 10  # with steps of 10 cm
+python examples/room.py MODEL.onnx course 5            # the humanoid runs an agility course
 """
 
 import argparse
@@ -104,6 +105,65 @@ class Walk(gym.Task):
         return [(f"Depth, brighter is nearer ({doing})", blue, [])]
 
 
+class Course(Walk):
+    """Finds the post of an agility course by itself, or you steer. Times each try."""
+
+    THERE_M = 0.6
+
+    def __init__(self) -> None:
+        super().__init__(by_itself=True)
+        self.best: dict[bytes, float] = {}
+
+    def bind(self, config, num_envs):
+        super().bind(config, num_envs)
+        self.action[0, 3] = -1.0
+
+    def reset(self, signals, mask):
+        self.signals = signals
+        self.start_s, self.took_s, self.fell = signals["time_s"][0, 0], None, False
+        self.course = signals["goal"].tobytes()
+        print("It looks for the post. Hold W/A/S/D and I/J/K/L to do it yourself.", flush=True)
+        print("R tries this course again, N goes to another one.", flush=True)
+
+    def observe(self, signals):
+        if self.took_s is None:
+            self.fell |= signals["mode"][0, 0] == 1
+            if signals["true_distance_m"][0, 0] < self.THERE_M:
+                self.took_s = signals["time_s"][0, 0] - self.start_s
+                clean = not self.fell and signals["touching_s"][0, 0] == 0
+                if clean:
+                    best = min(self.took_s, self.best.get(self.course, np.inf))
+                    self.best[self.course] = best
+                how = "clean" if clean else "fell" if self.fell else "touched something"
+                print(f"There after {self.took_s:.1f} s: {how}.", flush=True)
+        return super().observe(signals)
+
+    def panels(self):
+        [(title, picture, marks)] = super().panels()
+        time_s = self.took_s or self.signals["time_s"][0, 0] - self.start_s
+        touched_s = self.signals["touching_s"][0, 0]
+        state = f"{time_s:.1f} s, touched for {touched_s:.1f} s"
+        if self.course in self.best:
+            state += f", best {self.best[self.course]:.1f} s"
+        return [(f"{state}\n{title}", picture, marks)]
+
+
+def course(seeds: range, *, furnished: bool) -> None:
+    world = gym.WorldConfig(
+        robot=gym.HUMANOID,
+        course=True,
+        arena_size_m=10.0,
+        furnished=furnished,
+        room_size_m=(5.0, 7.0),
+        robot_radius_m=0.3,
+        battery_soc=(1.0, 1.0),
+        lighting=("office", "home"),
+        picture_px=(320, 180),
+    )
+    task = Course()
+    gym.view(task, world, task, seeds)
+
+
 def walk(seeds: range, *, by_itself: bool, stairs_cm: float | None) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
@@ -121,19 +181,22 @@ def walk(seeds: range, *, by_itself: bool, stairs_cm: float | None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
-    parser.add_argument("mode", choices=["drive", "watch", "sandbox", "roam"])
+    parser.add_argument("mode", choices=["drive", "watch", "sandbox", "roam", "course"])
     parser.add_argument("target", nargs="?", help="an object, or in the sandbox a robot")
     parser.add_argument("room", nargs="?", type=int, default=1)
     parser.add_argument("--stairs", type=float, metavar="CM", help="steps this high (humanoid)")
+    parser.add_argument("--furnished", action="store_true", help="a course in a room")
     args = parser.parse_args()
     # The rover's motors are rated for less than a full battery gives, which is known.
     warnings.filterwarnings("ignore", module="robots_gym")
     warnings.filterwarnings("ignore", message=".*rover_vision")
 
     sandbox = args.mode == "sandbox"
-    if args.mode == "roam" and args.target:
+    if args.mode in ("roam", "course") and args.target:
         args.room = int(args.target)
     seeds = range(args.room, args.room + 100)
+    if args.mode == "course":
+        return course(seeds, furnished=args.furnished)
     if args.mode == "roam" or (sandbox and args.target == "humanoid"):
         return walk(seeds, by_itself=not sandbox, stairs_cm=args.stairs)
     if args.stairs is not None:
