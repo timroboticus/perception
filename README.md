@@ -23,6 +23,10 @@ Everything other modules and users may rely on. If it's not listed here, it's in
 - `FindObject(detector, name)`: a policy for `robots_gym.ObjectTask` that drives one robot. Hand-written, not trained. It looks
   around, drives to what the detector calls `name`, and avoids what the distance sensors see. Its
   `panels()` show what the model sees in the viewer.
+- `GoTo(detector, name)`: sends `robots_gym.HUMANOID` to an object. It finds `name` in the colour pictures, measures how far
+  away it is with the depth camera, and tells the robot, which walks there by itself. Call it with the signals of one
+  robot after every step, and it returns the action; `reset()` it when an episode starts. The world needs `picture_px` and
+  `vision_s`, and should have `fine_depth=True`.
 - `python -m perception.get NAME [--folder FOLDER]`, and `model_path(NAME)` for where it is by default.
 - `examples/room.py`: drive through furnished rooms yourself, with or without a goal, or watch `FindObject`.
 - `examples/evaluate.py`: how often `FindObject` reaches its object in rooms it has never seen.
