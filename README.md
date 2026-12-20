@@ -44,6 +44,34 @@ Everything other modules and users may rely on. If it's not listed here, it's in
   every time, so `--out before.json` and later `--compare before.json` show which ones a change won or
   lost.
 
+## Fetching what is named
+
+```sh
+python examples/fetch.py MODEL.onnx watch "sports ball" 5   # in a window, in room 5
+python examples/fetch.py MODEL.onnx exam "sports ball"      # in 30 rooms, without a window
+python examples/fetch.py MODEL.onnx script "sports ball"    # the script that knows where everything is
+```
+
+It needs `$ROBOTS_OBJECTS`. The rooms of the exam are numbers 40000 to 40029 for every object and for the script, none left out, and none of them
+was used while the program was written, which was done in rooms below 1000. They are 5 to 7 m wide, with the light of an office or a home and a full battery. The
+thing is the only one of its class, and lies 0.8 to 3 m from the start with a straight way to it, 0.6 m wide, that is free. The robot isn't told
+any of this, except that it doesn't look farther than 3.4 m from the start. It has 3 minutes. Brought back means: within 10 cm of the start, on the
+floor and let go of.
+
+| Object | With its own senses | Script that knows where everything is |
+| --- | --- | --- |
+| `sports ball` (a baseball) | 19 of 30 brought back, 61 s in the middle, 108 s at most | 29 of 30, 21 s, 74 s at most |
+| `apple` | 1 of the first 9, 55 s. Not finished | 29 of 30, 52 s, 116 s at most |
+
+Where it fails with the ball: in 6 rooms it drove into something that it hadn't noticed and tipped over, 5 of them before it ever held the ball.
+In 5 it put the ball down, believing that it was in the right place, but it wasn't within 10 cm. It touched something in 10 rooms. About half of
+its grabs miss (25 of 53 held), and it tries again.
+
+With the apple it tipped over in 6 of the 9 rooms, didn't get hold of it in 1 and didn't bring it back in 1. The other 21 rooms haven't been run.
+
+Other names than these two work only for things that the detector knows and that are narrow enough for the hand. Cups and clocks are found, but the
+grasp from above doesn't hold them.
+
 ## Usage
 
 ```sh
