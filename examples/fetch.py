@@ -95,23 +95,22 @@ class Show(gym.Task):
             return None
         target = rule.target
         doing = rule.step if target is None else f"{rule.step}, {target.worth:.1f} sure"
-        titles = (f"{self.name}: {doing}", "Wrist camera")
+        (front, wrist), pictures = watcher.last, watcher.last_pictures
         return [
-            (
-                title,
-                picture,
-                [(*d.box, f"{d.name} {d.score:.0%}", d.name == self.name) for d in seen.detections],
-            )
-            for title, seen, picture in zip(
-                titles, watcher.last, watcher.last_pictures, strict=True
-            )
+            (f"{self.name}: {doing}", pictures[0], self.marks(front)),
+            ("Wrist camera", pictures[1], self.marks(wrist) if wrist else []),
         ]
+
+    def marks(self, seen):
+        found = seen.detections
+        return [(*d.box, f"{d.name} {d.score:.0%}", d.name == self.name) for d in found]
 
 
 def visit(env: gym.RobotVectorEnv, act, room: int) -> dict:
     """One try in one room. What the robot did is judged with what it can't know."""
     _, info = env.reset(options={"episode_seeds": [room]})
-    signals, first, over = info["signals"], True, False
+    signals = before = info["signals"]
+    first, over = True, False
     start_s, held_s, steps = float(signals["time_s"][0, 0]), 0.0, []
     while not over:
         before = signals
@@ -149,17 +148,14 @@ def exam(name: str, detector: Detector | None, rooms: range, out: Path | None) -
     task = gym.FetchTask(time_limit_s=TIME_LIMIT_S)
     env = gym.RobotVectorEnv(1, world(name, pictures=detector is not None), task, threads=1)
     config = env.sim_config
-    if detector is None:
-        script = gym.FetchRule(config)
+    script = gym.FetchRule(config) if detector is None else None
+    fetch = None if detector is None else Fetch(detector, name, config)
 
-        def act(signals, first):
-            action = script(signals, np.array([first]))
-            return action, script.steps()[0]
-    else:
-        fetch = Fetch(detector, name, config)
-
-        def act(signals, first):
+    def act(signals, first):
+        if fetch is not None:
             return fetch(signals, first), fetch.rule.step
+        assert script is not None
+        return script(signals, np.array([first])), script.steps()[0]
 
     results = []
     for room in rooms:

@@ -223,7 +223,8 @@ class FloorWatcher:
         result = self.eyes.look({**signals, **pair})  # type: ignore[dict-item]
         if result is None:
             return None
-        (front, wrist), taken_s = result
+        pair_seen, taken_s = result
+        front, wrist = pair_seen  # type: ignore[misc]
         self.last = (front, wrist)
         self.last_pictures = self.eyes.last_picture  # type: ignore[assignment]
         assert self.last_pictures is not None
