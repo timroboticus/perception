@@ -47,6 +47,7 @@ class GoTo:
         self.place: tuple[float, float] | None = None
         """Where it last saw it: radians to the right and metres."""
         self._before: deque[tuple[float, Array, Array]] = deque(maxlen=40)
+        self._in_a_row = 0
 
     def __call__(self, signals: Mapping[str, Array]) -> Array:
         now = float(signals["time_s"][0, 0])
@@ -58,7 +59,10 @@ class GoTo:
         if result is not None:
             seen, taken_s = result
             found = seen.best(self.name)
-            if found is not None and found.score >= self.SURE:
+            sure = found is not None and found.score >= self.SURE
+            self._in_a_row = self._in_a_row + 1 if sure else 0
+            # One glimpse is often a mistake.
+            if found is not None and self._in_a_row > 1:
                 right, far = self.place = self._where(found, taken_s)
                 action[0, :3] = right / np.pi, far / 5, now - taken_s
         return action
