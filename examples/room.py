@@ -6,6 +6,7 @@ python examples/room.py MODEL.onnx sandbox rover 5     # you drive, and nothing 
 python examples/room.py MODEL.onnx sandbox humanoid 5  # you walk
 python examples/room.py MODEL.onnx roam 5              # the humanoid walks by itself
 python examples/room.py MODEL.onnx sandbox humanoid 5 --stairs 10  # with steps of 10 cm
+python examples/room.py MODEL.onnx sandbox rover 5 --wind 12 --dust 8  # in a dust storm
 python examples/room.py MODEL.onnx course 5            # the humanoid runs an agility course
 """
 
@@ -148,6 +149,16 @@ class Course(Walk):
         return [(f"{state}\n{title}", picture, marks)]
 
 
+def weather(wind_mps: float | None, visibility_m: float | None) -> dict[str, tuple[float, float]]:
+    """Settings of a world with wind, and with dust in the air and on the floor."""
+    settings = {}
+    if wind_mps is not None:
+        settings["wind_mps"] = (wind_mps, wind_mps)
+    if visibility_m is not None:
+        settings |= {"visibility_m": (visibility_m, visibility_m), "floor_friction": (0.3, 0.5)}
+    return settings
+
+
 def course(seeds: range, *, furnished: bool) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
@@ -164,7 +175,13 @@ def course(seeds: range, *, furnished: bool) -> None:
     gym.view(task, world, task, seeds)
 
 
-def walk(seeds: range, *, by_itself: bool, stairs_cm: float | None) -> None:
+def walk(
+    seeds: range,
+    *,
+    by_itself: bool,
+    stairs_cm: float | None,
+    weather: dict[str, tuple[float, float]],
+) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
         furnished=True,
@@ -173,6 +190,7 @@ def walk(seeds: range, *, by_itself: bool, stairs_cm: float | None) -> None:
         battery_soc=(1.0, 1.0),
         picture_px=(320, 180),
         stairs_m=None if stairs_cm is None else (stairs_cm / 100, stairs_cm / 100),
+        **weather,
     )
     task = Walk(by_itself=by_itself)
     gym.view(task, world, task, seeds)
@@ -185,6 +203,8 @@ def main() -> None:
     parser.add_argument("target", nargs="?", help="an object, or in the sandbox a robot")
     parser.add_argument("room", nargs="?", type=int, default=1)
     parser.add_argument("--stairs", type=float, metavar="CM", help="steps this high (humanoid)")
+    parser.add_argument("--wind", type=float, metavar="MPS", help="wind in the sandbox")
+    parser.add_argument("--dust", type=float, metavar="VISIBILITY_M", help="dust in the sandbox")
     parser.add_argument("--furnished", action="store_true", help="a course in a room")
     args = parser.parse_args()
     # The rover's motors are rated for less than a full battery gives, which is known.
@@ -192,13 +212,16 @@ def main() -> None:
     warnings.filterwarnings("ignore", message=".*rover_vision")
 
     sandbox = args.mode == "sandbox"
+    if not sandbox and (args.wind is not None or args.dust is not None):
+        parser.error("only the sandbox has wind and dust")
+    storm = weather(args.wind, args.dust)
     if args.mode in ("roam", "course") and args.target:
         args.room = int(args.target)
     seeds = range(args.room, args.room + 100)
     if args.mode == "course":
         return course(seeds, furnished=args.furnished)
     if args.mode == "roam" or (sandbox and args.target == "humanoid"):
-        return walk(seeds, by_itself=not sandbox, stairs_cm=args.stairs)
+        return walk(seeds, by_itself=not sandbox, stairs_cm=args.stairs, weather=storm)
     if args.stairs is not None:
         parser.error("only the humanoid can have stairs")
     if sandbox and args.target not in (None, "rover"):
@@ -211,6 +234,7 @@ def main() -> None:
         battery_soc=(1.0, 1.0) if sandbox else gym.WorldConfig.battery_soc,
         picture_px=(640, 360),
         vision_s=0.067,  # YOLO26n on a Raspberry Pi 5, measured by Ultralytics
+        **storm,
     )
     detector = Detector(args.model, threads=4)
     if target is None:
