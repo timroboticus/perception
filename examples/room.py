@@ -12,6 +12,7 @@ python examples/room.py MODEL.onnx course 5            # the humanoid runs an ag
 
 import argparse
 import warnings
+from typing import Any
 
 import numpy as np
 import robots_gym as gym
@@ -149,9 +150,9 @@ class Course(Walk):
         return [(f"{state}\n{title}", picture, marks)]
 
 
-def weather(wind_mps: float | None, visibility_m: float | None) -> dict[str, tuple[float, float]]:
+def weather(wind_mps: float | None, visibility_m: float | None) -> dict[str, Any]:
     """Settings of a world with wind, and with dust in the air and on the floor."""
-    settings = {}
+    settings: dict[str, Any] = {}
     if wind_mps is not None:
         settings["wind_mps"] = (wind_mps, wind_mps)
     if visibility_m is not None:
@@ -180,7 +181,7 @@ def walk(
     *,
     by_itself: bool,
     stairs_cm: float | None,
-    weather: dict[str, tuple[float, float]],
+    weather: dict[str, Any],
 ) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
