@@ -9,6 +9,7 @@ python examples/room.py MODEL.onnx sandbox humanoid 5 --stairs 10  # with steps 
 python examples/room.py MODEL.onnx sandbox rover 5 --wind 12 --dust 8  # in a dust storm
 python examples/room.py MODEL.onnx course 5            # the humanoid runs an agility course
 python examples/room.py MODEL.onnx goto chair 5        # the humanoid walks to the chair
+python examples/room.py MODEL.onnx make kitchen 5 --mess 2  # you walk in a room from a recipe
 """
 
 import argparse
@@ -233,10 +234,14 @@ def walk(
     by_itself: bool,
     stairs_cm: float | None,
     weather: dict[str, Any],
+    room_type: str | None = None,
+    mess: int | None = None,
 ) -> None:
     world = gym.WorldConfig(
         robot=gym.HUMANOID,
         furnished=True,
+        room_type=room_type,
+        mess=mess,
         room_size_m=(5.0, 7.0),
         robot_radius_m=0.3,
         battery_soc=(1.0, 1.0),
@@ -252,25 +257,37 @@ def walk(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
-    parser.add_argument("mode", choices=["drive", "watch", "sandbox", "roam", "course", "goto"])
-    parser.add_argument("target", nargs="?", help="an object, or in the sandbox a robot")
+    parser.add_argument(
+        "mode", choices=["drive", "watch", "sandbox", "roam", "course", "goto", "make"]
+    )
+    parser.add_argument(
+        "target", nargs="?", help="an object, in the sandbox a robot, or a room type"
+    )
     parser.add_argument("room", nargs="?", type=int, default=1)
     parser.add_argument("--stairs", type=float, metavar="CM", help="steps this high (humanoid)")
     parser.add_argument("--wind", type=float, metavar="MPS", help="wind in the sandbox")
     parser.add_argument("--dust", type=float, metavar="VISIBILITY_M", help="dust in the sandbox")
     parser.add_argument("--furnished", action="store_true", help="a course in a room")
+    parser.add_argument("--mess", type=int, choices=range(4), help="0 tidy to 3 (make)")
     args = parser.parse_args()
     # The rover's motors are rated for less than a full battery gives, which is known.
     warnings.filterwarnings("ignore", module="robots_gym")
     warnings.filterwarnings("ignore", message=".*rover_vision")
 
     sandbox = args.mode == "sandbox"
-    if not sandbox and (args.wind is not None or args.dust is not None):
+    if not sandbox and args.mode != "make" and (args.wind is not None or args.dust is not None):
         parser.error("only the sandbox has wind and dust")
     storm = weather(args.wind, args.dust)
     if args.mode in ("roam", "course") and args.target:
         args.room = int(args.target)
     seeds = range(args.room, args.room + 100)
+    if args.mode == "make":
+        kind = args.target or "living"
+        if kind not in gym.ROOM_TYPES:
+            parser.error(f"no room type `{kind}`, only: {', '.join(gym.ROOM_TYPES)}")
+        return walk(
+            seeds, by_itself=False, stairs_cm=None, weather=storm, room_type=kind, mess=args.mess
+        )
     if args.mode == "course":
         return course(seeds, furnished=args.furnished)
     if args.mode == "goto":
