@@ -87,6 +87,7 @@ class Walk(gym.Task):
             print("It finds its own way. Hold W/A/S/D to steer it yourself.", flush=True)
         else:
             print("W/S walk, A/D turn, Q/E step sideways, I/J/K/L move the head.", flush=True)
+            print("Z/X close or open the left/right gripper, F holds the arms ahead.", flush=True)
         print("P shoves it, R restarts this room, N goes to another one.", flush=True)
 
     def observe(self, signals):
@@ -241,6 +242,7 @@ def walk(
         battery_soc=(1.0, 1.0),
         picture_px=(320, 180),
         stairs_m=None if stairs_cm is None else (stairs_cm / 100, stairs_cm / 100),
+        hands=not by_itself,
         **weather,
     )
     task = Walk(by_itself=by_itself)
