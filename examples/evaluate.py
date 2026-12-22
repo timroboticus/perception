@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import robots_gym as gym
+from robots_gym.scenarios import likely_range
 
 from perception import Detector, FindObject
 
@@ -53,14 +54,6 @@ def visit(detector: Detector, target: str, room: int, args: argparse.Namespace) 
 
 def reached(results: list[dict]) -> int:
     return sum(r["outcome"] == "success" for r in results)
-
-
-def likely_range(hits: int, total: int) -> tuple[float, float]:
-    """Where the share in all rooms is, 95% sure (Wilson's interval)."""
-    z2 = 1.96**2
-    middle = (hits + z2 / 2) / (total + z2)
-    margin = (z2 * (hits * (total - hits) / total + z2 / 4)) ** 0.5 / (total + z2)
-    return middle - margin, middle + margin
 
 
 def compare(old: list[dict], new: list[dict]) -> None:
