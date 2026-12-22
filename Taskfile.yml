@@ -1,26 +1,14 @@
 version: "3"
 
-tasks:
-  setup:
-    desc: Install dependencies, install the git hooks
-    cmds:
-      - task: sync
-      - pre-commit install --config "${ROBOTS_HOOKS:?run this in the devcontainer}"
+# The tasks every Python module shares (setup, check, fmt) are in the devcontainer image.
+includes:
+  shared:
+    taskfile: '{{env "ROBOTS_TASKS"}}/python.yml'
+    flatten: true
+    optional: true
 
+tasks:
   sync:
     desc: Install dependencies (EXTRA=cuda for GPU torch)
     cmds:
       - uv sync {{if .EXTRA}}--extra {{.EXTRA}}{{end}}
-
-  check:
-    desc: The git hooks on every file (lint, format, types), then the tests
-    cmds:
-      - uv sync --locked --inexact
-      - pre-commit run --all-files --config "${ROBOTS_HOOKS:?run this in the devcontainer}"
-      - uv run --no-sync pytest -q
-
-  fmt:
-    desc: Format and autofix
-    cmds:
-      - uv run ruff format .
-      - uv run ruff check --fix .
