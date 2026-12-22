@@ -1,6 +1,6 @@
 [project]
 name = "perception"
-version = "0.7.0"
+version = "0.8.0"
 description = "Runs other people's vision models on what a robot sees"
 readme = "README.md"
 requires-python = ">=3.12"
