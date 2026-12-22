@@ -76,7 +76,7 @@ grasp from above doesn't hold them.
 
 ```sh
 uv init --python 3.12 my-project && cd my-project
-uv add "perception @ git+https://github.com/timroboticus/perception@v0.6.0"
+uv add "perception @ git+https://github.com/timroboticus/perception@v0.7.0"
 ```
 
 Name Python 3.12 as above: onnxruntime has no build for the newest Python (3.15). The examples also need
