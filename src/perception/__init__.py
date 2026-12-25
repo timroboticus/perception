@@ -6,7 +6,7 @@ from perception.floor import FloorWatcher, FreeFloor, Glance, Lens, OnFloor, loo
 from perception.get import model_path
 from perception.go_to import GoTo
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 __all__ = [
     "Detection",
     "Detector",
